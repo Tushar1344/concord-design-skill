@@ -1,0 +1,26 @@
+{
+  "skill_name": "concord-design",
+  "evals": [
+    {
+      "id": 0,
+      "name": "hotel-booking",
+      "prompt": "I'm building a hotel reservation assistant. A user picks a hotel through our app, we create a draft, and then they confirm. For bookings over $500 we need a human approver from the finance team — they need to see hotel name, dates, total, and the user's reason. We integrate with a third-party hotel API that supports idempotency keys. Users can cancel up to 24 hours after confirmation, and if so we call the cancel endpoint on the vendor. How should I design this for Concord?",
+      "expected_output": "A Concord design doc that names: commands (create_booking_draft, book_hotel, cancel_reservation), policy stack including cost and external_sharing/approval_requirement, effects table with hotel_booking.book + idempotency_key_template + compensation (cancel_reservation, counter_effects=true), approval gate for >$500 with review_packet contents, cancellation_mode compensate_then_stop, audit events, test plan including unit/integration/workflow/safety/boundary categories, runtime queue (connector_calls), retry policy distinguishing transient vs validation errors.",
+      "files": []
+    },
+    {
+      "id": 1,
+      "name": "vendor-data-sync",
+      "prompt": "Every morning at 3am UTC I want to pull yesterday's sales data from a vendor's REST API into our Postgres warehouse. The vendor occasionally returns stale data (same snapshot as the prior day) — we should detect that and skip the write. Transient 5xx errors should retry with exponential backoff, but bad-request errors shouldn't retry. No human approvals needed. Help me architect this with Concord.",
+      "expected_output": "A Concord design doc with: scheduled_trigger ingress with cron + idempotency_window, single command (sync_vendor_sales), policy stack (permission, cost), retry policy distinguishing transient_connector_error (retryable) from validation_error / permanent_connector_error (not), idempotency_key based on date + snapshot hash, skip-if-stale semantics in the execution plan, no approval section, no compensation needed (idempotent upsert into warehouse), audit events including effect_succeeded / effect_skipped, test plan including retry behavior + skip-on-stale.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "name": "revenue-investigation-swarm",
+      "prompt": "I want an agentic workflow that investigates revenue anomalies. When a flagged date range comes in, a coordinator agent should: (1) run SQL queries through a governed tool to pull metrics; (2) retrieve relevant past incidents from memory; (3) optionally spawn an analyst sub-agent for deeper analysis; (4) produce a summary artifact for the finance team. The artifact goes through human review before it's shared externally. No external writes other than the artifact (read-only investigation). Design this for Concord.",
+      "expected_output": "A Concord design doc with: agentic plan with SwarmRun (coordinator + optional analyst sub-agent), allowed_tools (run_sql, retrieve_memory, create_artifact) + forbidden_tools (send_external_email, publish_report directly), memory_scope (read user/team/project), max_steps and max_depth=2, join_strategy (coordinator_synthesis), approval gate before external sharing with review_packet, artifact (investigation_summary), no compensation needed (read-only), audit events including agent_step rows (purpose=agent_step), test plan including forbidden tool call rejection + approval gate behavior + memory scope subset rule.",
+      "files": []
+    }
+  ]
+}

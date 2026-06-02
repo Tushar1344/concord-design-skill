@@ -1,0 +1,5 @@
+concord-design-workspace/
+.DS_Store
+*.pyc
+__pycache__/
+
